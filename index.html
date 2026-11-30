@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Grammar checker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    textarea, button { font: inherit; width: 100%; }
+    textarea { min-height: 8rem; }
+    #out { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Grammar checker</h1>
+  <p id="status">Loading the model. The first visit downloads about 300 MB.</p>
+  <textarea id="input" placeholder="Type a sentence"></textarea>
+  <p><button id="go" disabled>Correct</button></p>
+  <h2>Corrected</h2>
+  <p id="out"></p>
+  <script type="module">
+    import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
+    const status = document.querySelector("#status");
+    const button = document.querySelector("#go");
+    let corrector;
+    try {
+      corrector = await pipeline(
+        "text2text-generation",
+        "YOUR_USERNAME/flan-t5-base-gec"
+      );
+      status.textContent = "Ready.";
+      button.disabled = false;
+    } catch (error) {
+      status.textContent = "Could not load the model. " + error.message;
+    }
+    button.onclick = async () => {
+      const text = document.querySelector("#input").value.trim();
+      if (!text) return;
+      button.disabled = true;
+      status.textContent = "Correcting…";
+      const result = await corrector("grammar: " + text, { max_new_tokens: 128 });
+      document.querySelector("#out").textContent = result[0].generated_text;
+      status.textContent = "Ready.";
+      button.disabled = false;
+    };
+  </script>
+</body>
+</html>
